@@ -1,0 +1,33 @@
+meta {
+  name: Renew Token
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/auth/renew
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{usersToken}}
+}
+
+body:json {
+  {
+    "grant_type": "client_credentials",
+      "client_id": "{{clientId}}",
+      "client_secret": "{{clientSecret}}",
+      "id_user": {{userId}}
+  }
+}
+
+vars:post-response {
+  authToken: res.body.access_token
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

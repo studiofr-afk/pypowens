@@ -1,0 +1,36 @@
+meta {
+  name: List Loan Amortizations
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/users/{{userId}}/amortizations
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  List loan amortization schedules.
+  
+  Shows the payment schedule for loans including breakdown of
+  principal, interest, and insurance.
+  
+  Response includes array of amortizations with:
+  - id: Amortization ID
+  - id_account: Loan account ID
+  - date: Payment date
+  - debit: Total payment amount
+  - capital: Principal portion
+  - interest: Interest portion
+  - insurance: Insurance portion
+  - principal_remaining: Remaining loan balance
+}

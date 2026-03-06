@@ -1,0 +1,35 @@
+meta {
+  name: List Pockets (Free Shares)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/users/{{userId}}/pockets
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  List pockets (free shares allocations).
+  
+  Pockets represent free shares or restricted stock units (RSUs)
+  that may have vesting conditions.
+  
+  Response includes array of pockets with:
+  - id: Pocket ID
+  - id_investment: Related investment ID
+  - label: Pocket description
+  - quantity: Number of shares
+  - valuation: Current value
+  - availability_date: When shares become available
+  - condition: Vesting conditions if any
+}

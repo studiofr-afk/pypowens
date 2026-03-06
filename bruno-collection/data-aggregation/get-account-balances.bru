@@ -1,0 +1,37 @@
+meta {
+  name: Get Account Balances
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/users/{{userId}}/accounts/{{accountId}}/balances
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+query {
+  ~min_date: 2024-01-01
+  ~max_date: 2024-12-31
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  Get balance history for an account over a date range.
+  
+  Query parameters:
+  - min_date: Start date (YYYY-MM-DD)
+  - max_date: End date (YYYY-MM-DD)
+  
+  Response includes array of balance snapshots with:
+  - id_account: Account ID
+  - balance: Balance amount
+  - date: Balance date
+}

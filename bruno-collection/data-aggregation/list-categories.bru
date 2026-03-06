@@ -1,0 +1,32 @@
+meta {
+  name: List Transaction Categories
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/users/{{userId}}/categories
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  List transaction categories for categorization.
+  
+  ⚠️ Requires Categorization feature enabled on your account.
+  
+  Response includes array of categories with:
+  - id: Category ID
+  - name: Category name
+  - color: Color code for UI display
+  - income: Whether it's an income category
+  - refundable: Whether transactions can be refunded
+}

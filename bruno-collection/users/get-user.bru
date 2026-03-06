@@ -1,0 +1,30 @@
+meta {
+  name: Get User by ID
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/users/{{userId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{usersToken}}
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  Get a specific user by ID.
+  
+  Requires users token from console settings.
+  
+  Response includes:
+  - id: User ID
+  - signin: Last login timestamp
+  - platform: Platform used
+}

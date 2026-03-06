@@ -1,0 +1,33 @@
+meta {
+  name: List Transactions by Account
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/users/me/accounts/{{accountId}}/transactions?limit=50&expand=categories
+  body: none
+  auth: bearer
+}
+
+params:query {
+  limit: 50
+  expand: categories
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+docs {
+  List transactions for a specific account.
+  
+  Same query parameters as list-all-transactions.
+  
+  Useful when you want to see only transactions for one account
+  instead of all accounts.
+}

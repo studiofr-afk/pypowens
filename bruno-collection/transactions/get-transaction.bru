@@ -1,0 +1,25 @@
+meta {
+  name: Get Transaction by ID
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/users/me/transactions/{{transactionId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  Get details of a specific transaction.
+  
+  Response includes full transaction details with all fields.
+}

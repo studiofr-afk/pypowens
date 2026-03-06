@@ -1,0 +1,42 @@
+meta {
+  name: List Investments
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/users/{{userId}}/investments
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+query {
+  ~expand: security
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  List all investments (stocks, bonds, funds) for a user.
+  
+  Query parameters:
+  - expand: Include related data (e.g., "security")
+  
+  Response includes array of investments with:
+  - id: Investment ID
+  - id_account: Investment account ID
+  - label: Security name
+  - code: Security code (ISIN, ticker)
+  - quantity: Number of shares/units
+  - unitprice: Purchase price per unit
+  - unitvalue: Current value per unit
+  - valuation: Total current value
+  - diff: Gain/loss amount
+  - portfolio_share: Percentage of portfolio
+}

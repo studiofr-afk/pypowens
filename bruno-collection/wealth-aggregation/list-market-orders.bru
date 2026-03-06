@@ -1,0 +1,34 @@
+meta {
+  name: List Market Orders
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/users/{{userId}}/marketorders
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  List market orders (buy/sell orders) for a user.
+  
+  Response includes array of orders with:
+  - id: Order ID
+  - id_account: Account ID
+  - label: Security name
+  - date: Order date
+  - direction: "buy" or "sell"
+  - quantity: Number of shares/units
+  - unitprice: Price per unit
+  - amount: Total order amount
+  - state: Order state (executed, pending, cancelled)
+}

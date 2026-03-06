@@ -1,0 +1,35 @@
+meta {
+  name: Initialize User
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/auth/init
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "client_id": "{{clientId}}",
+    "client_secret": "{{clientSecret}}"
+  }
+}
+
+docs {
+  Initialize authentication for a new or existing user.
+  
+  Returns an auth_token (temporary token) that can be used to create connections
+  or exchanged for a permanent access token using get-temp-code endpoint.
+  
+  Response includes:
+  - auth_token: Temporary authentication token
+  - type: Always "temporary"
+  - expires_in: Token expiration in seconds
+}

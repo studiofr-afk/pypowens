@@ -1,0 +1,33 @@
+meta {
+  name: Get Temporary Code
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/auth/token/code
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  Get a temporary authentication code.
+  
+  This code can be exchanged for a permanent access token in your backend.
+  The code is single-use and expires quickly (typically 30 seconds).
+  
+  Use this in a webview flow where you need to pass authentication
+  back to your application.
+  
+  Response includes:
+  - code: Temporary authentication code
+  - expires_in: Code expiration in seconds
+}

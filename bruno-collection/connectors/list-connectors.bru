@@ -1,0 +1,35 @@
+meta {
+  name: List All Connectors
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/connectors
+  body: none
+  auth: none
+}
+
+query {
+  ~expand: capabilities
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  List all available bank connectors (providers).
+  
+  No authentication required - this is public data.
+  
+  Query parameters:
+  - expand: Expand related resources (e.g., "capabilities")
+  
+  Response includes array of connectors with:
+  - id: Connector ID
+  - name: Bank/provider name
+  - slug: URL-friendly identifier
+  - auth_mechanism: Authentication type (webview, api, etc.)
+  - capabilities: What operations are supported
+}

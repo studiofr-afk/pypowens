@@ -1,0 +1,36 @@
+meta {
+  name: Initialize User with External ID
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/auth/init
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "client_id": "{{clientId}}",
+    "client_secret": "{{clientSecret}}",
+    "external_id": "user123"
+  }
+}
+
+docs {
+  Initialize authentication for a user with your own external ID.
+  
+  The external_id allows you to map Powens users to your application's user IDs.
+  If a user with this external_id already exists, returns their token.
+  
+  Response includes:
+  - auth_token: Temporary authentication token
+  - type: Always "temporary"
+  - expires_in: Token expiration in seconds
+}
