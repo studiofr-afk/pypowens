@@ -7,26 +7,28 @@ from types import TracebackType
 
 import aiohttp
 
-from pypowens.endpoints.accounts import AccountsEndpoint
-from pypowens.endpoints.aggregation import (
+from pypowens.auth.endpoints import AuthEndpoint
+from pypowens.data_aggregation.account_ownerships.endpoints import (
     AccountOwnershipsEndpoint,
-    AccountTypesEndpoint,
-    AttachmentsEndpoint,
-    BalancesEndpoint,
-    CategoriesEndpoint,
-    CurrenciesEndpoint,
 )
-from pypowens.endpoints.auth import AuthEndpoint
-from pypowens.endpoints.connections import ConnectionsEndpoint
-from pypowens.endpoints.connectors import ConnectorsEndpoint
-from pypowens.endpoints.transactions import TransactionsEndpoint
-from pypowens.endpoints.users import UsersEndpoint
-from pypowens.endpoints.wealth import (
-    InvestmentsEndpoint,
+from pypowens.data_aggregation.account_types.endpoints import AccountTypesEndpoint
+from pypowens.data_aggregation.accounts.endpoints import AccountsEndpoint
+from pypowens.data_aggregation.attachments.endpoints import AttachmentsEndpoint
+from pypowens.data_aggregation.balances.endpoints import BalancesEndpoint
+from pypowens.data_aggregation.credit_notes.endpoints import CreditNotesEndpoint
+from pypowens.data_aggregation.currencies.endpoints import CurrenciesEndpoint
+from pypowens.data_aggregation.indicators.endpoints import IndicatorsEndpoint
+from pypowens.data_aggregation.invoices.endpoints import InvoicesEndpoint
+from pypowens.data_aggregation.transactions.endpoints import TransactionsEndpoint
+from pypowens.wealth_aggregation.investments.endpoints import InvestmentsEndpoint
+from pypowens.wealth_aggregation.loan_amortizations.endpoints import (
     LoanAmortizationsEndpoint,
-    MarketOrdersEndpoint,
-    PocketsEndpoint,
 )
+from pypowens.wealth_aggregation.market_orders.endpoints import MarketOrdersEndpoint
+from pypowens.wealth_aggregation.pockets.endpoints import PocketsEndpoint
+from pypowens.user_connections.connections.endpoints import ConnectionsEndpoint
+from pypowens.user_connections.connectors.endpoints import ConnectorsEndpoint
+from pypowens.user_connections.users.endpoints import UsersEndpoint
 
 
 class AsyncPowensClient:
@@ -45,9 +47,11 @@ class AsyncPowensClient:
         - account_types: Account types (list, get)
         - balances: Account balances (get)
         - currencies: Supported currencies (list)
-        - categories: Transaction categories (list) - requires feature
         - attachments: Transaction attachments (list) - requires feature
         - account_ownerships: Account ownerships (list) - requires Check feature
+        - invoices: Invoices (list, get)
+        - credit_notes: Credit notes (list, get)
+        - indicators: Banking indicators (get)
         - investments: Investments (list, get, history)
         - market_orders: Market orders (list, get)
         - pockets: Pockets/free shares (list, get)
@@ -109,9 +113,11 @@ class AsyncPowensClient:
         self.account_types = AccountTypesEndpoint(self)
         self.balances = BalancesEndpoint(self)
         self.currencies = CurrenciesEndpoint(self)
-        self.categories = CategoriesEndpoint(self)
         self.attachments = AttachmentsEndpoint(self)
         self.account_ownerships = AccountOwnershipsEndpoint(self)
+        self.invoices = InvoicesEndpoint(self)
+        self.credit_notes = CreditNotesEndpoint(self)
+        self.indicators = IndicatorsEndpoint(self)
 
         # Wealth aggregation endpoints
         self.investments = InvestmentsEndpoint(self)
@@ -134,7 +140,7 @@ class AsyncPowensClient:
             )
         return self._session
 
-    async def __aenter__(self) -> "AsyncPowensClient":
+    async def __aenter__(self) -> AsyncPowensClient:
         """Enter async context manager - initialize aiohttp session."""
         connector = aiohttp.TCPConnector(
             limit=100,  # Total connection pool size

@@ -1,0 +1,25 @@
+meta {
+  name: Get Invoice by ID
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/users/me/invoices/{{invoiceId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+docs {
+  Get details of a specific invoice.
+  
+  Response includes full invoice details with items, taxes, and customer info.
+}

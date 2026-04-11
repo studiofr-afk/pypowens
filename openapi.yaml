@@ -1,0 +1,2813 @@
+openapi: 3.1.0
+info:
+  title: Powens API
+  description: |
+    Powens API for data aggregation and wealth aggregation.
+    This specification covers bank accounts, transactions, investments, market orders,
+    pockets, loan amortizations, invoices, credit notes, indicators, and supporting resources.
+  version: 2.0.0
+  contact:
+    name: Powens
+    url: https://docs.powens.com
+  license:
+    name: Proprietary
+
+servers:
+  - url: https://{domain}.biapi.pro/2.0
+    description: Powens API server
+    variables:
+      domain:
+        description: Your Powens domain name
+        default: example
+
+security:
+  - BearerAuth: []
+
+tags:
+  - name: Authentication
+    description: User initialization and token management
+  - name: Users
+    description: User management operations
+  - name: Connectors
+    description: Bank/provider connector information
+  - name: Connections
+    description: User bank connections management
+  - name: Bank Accounts
+    description: Bank account retrieval and management
+  - name: Bank Transactions
+    description: Bank transaction retrieval and management
+  - name: Transactions Attachments
+    description: Transaction attachment retrieval
+  - name: Bank Account Types
+    description: Bank account type reference data
+  - name: Balances
+    description: Account balance history
+  - name: Currencies
+    description: Supported currencies reference data
+  - name: Account Ownerships
+    description: Account ownership information (requires Check feature)
+  - name: Invoices
+    description: Invoice retrieval
+  - name: Credit Notes
+    description: Credit note retrieval
+  - name: Indicators
+    description: Computed banking metrics and indicators
+  - name: Investments
+    description: Investment portfolio data
+  - name: Market Orders
+    description: Market order information
+  - name: Pockets
+    description: Free share allocation pockets
+  - name: Loan Amortizations
+    description: Loan amortization schedules
+
+paths:
+  # ──────────────────────────────────────────────
+  # Authentication
+  # ──────────────────────────────────────────────
+  /auth/init:
+    post:
+      operationId: authInit
+      tags: [Authentication]
+      summary: Initialize a user
+      description: |
+        Creates a new user or returns an existing user with a permanent access token.
+        Does not require bearer authentication; uses client credentials in the request body.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [client_id, client_secret]
+              properties:
+                client_id:
+                  type: string
+                  description: Your Powens client ID
+                client_secret:
+                  type: string
+                  description: Your Powens client secret
+                email:
+                  type: string
+                  format: email
+                  description: User email address
+                external_id:
+                  type: string
+                  description: External user ID from your system
+      responses:
+        '200':
+          description: User token response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserToken'
+
+  /auth/token/code:
+    get:
+      operationId: getTemporaryCode
+      tags: [Authentication]
+      summary: Get a temporary authentication code
+      description: Generate a temporary code for webview authentication.
+      parameters:
+        - name: redirect_uri
+          in: query
+          description: Optional redirect URI after authentication
+          schema:
+            type: string
+            format: uri
+      responses:
+        '200':
+          description: Temporary code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TempCode'
+
+  /auth/renew:
+    post:
+      operationId: renewToken
+      tags: [Authentication]
+      summary: Renew user token
+      description: Renew an expired or expiring user access token.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [client_id, client_secret]
+              properties:
+                client_id:
+                  type: string
+                  description: Your Powens client ID
+                client_secret:
+                  type: string
+                  description: Your Powens client secret
+      responses:
+        '200':
+          description: Renewed user token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserToken'
+
+  # ──────────────────────────────────────────────
+  # Users
+  # ──────────────────────────────────────────────
+  /users:
+    get:
+      operationId: listUsers
+      tags: [Users]
+      summary: List all users
+      description: |
+        List all users of the domain. Requires a special users management token
+        available from the console settings.
+      responses:
+        '200':
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/User'
+
+  /users/{userId}:
+    get:
+      operationId: getUser
+      tags: [Users]
+      summary: Get a user
+      description: Get a single user by ID.
+      parameters:
+        - $ref: '#/components/parameters/userId'
+      responses:
+        '200':
+          description: User details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+    delete:
+      operationId: deleteUser
+      tags: [Users]
+      summary: Delete a user
+      description: Permanently delete a user and all associated data.
+      parameters:
+        - $ref: '#/components/parameters/userId'
+      responses:
+        '200':
+          description: User deleted successfully
+
+  # ──────────────────────────────────────────────
+  # Connectors
+  # ──────────────────────────────────────────────
+  /connectors:
+    get:
+      operationId: listConnectors
+      tags: [Connectors]
+      summary: List connectors
+      description: |
+        List all available connectors (banks/providers).
+        This endpoint does not require authentication.
+      security: []
+      parameters:
+        - name: expand
+          in: query
+          description: Comma-separated list of fields to expand (e.g., 'fields', 'sources')
+          schema:
+            type: string
+        - name: capability
+          in: query
+          description: Filter connectors by capability (e.g., 'bank', 'document')
+          schema:
+            type: string
+        - name: search
+          in: query
+          description: Search connectors by name
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of connectors
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  connectors:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Connector'
+
+  /connectors/{connectorId}:
+    get:
+      operationId: getConnector
+      tags: [Connectors]
+      summary: Get a connector
+      description: Get details of a single connector by ID.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/connectorId'
+        - name: expand
+          in: query
+          description: Comma-separated list of fields to expand (e.g., 'fields', 'sources')
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Connector details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Connector'
+
+  # ──────────────────────────────────────────────
+  # Connections
+  # ──────────────────────────────────────────────
+  /users/me/connections:
+    get:
+      operationId: listConnections
+      tags: [Connections]
+      summary: List connections
+      description: List all bank connections for the authenticated user.
+      parameters:
+        - name: expand
+          in: query
+          description: Comma-separated list of fields to expand (e.g., 'connector', 'accounts')
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of connections
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  connections:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Connection'
+
+  /users/me/connections/{connectionId}:
+    get:
+      operationId: getConnection
+      tags: [Connections]
+      summary: Get a connection
+      description: Get details of a single connection by ID.
+      parameters:
+        - $ref: '#/components/parameters/connectionId'
+        - name: expand
+          in: query
+          description: Comma-separated list of fields to expand
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Connection details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Connection'
+    put:
+      operationId: updateConnection
+      tags: [Connections]
+      summary: Update a connection
+      description: Update a bank connection (e.g., refresh credentials).
+      parameters:
+        - $ref: '#/components/parameters/connectionId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: Connection fields to update
+      responses:
+        '200':
+          description: Updated connection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Connection'
+    delete:
+      operationId: deleteConnection
+      tags: [Connections]
+      summary: Delete a connection
+      description: Delete a bank connection and all associated data.
+      parameters:
+        - $ref: '#/components/parameters/connectionId'
+      responses:
+        '200':
+          description: Connection deleted successfully
+
+  # ──────────────────────────────────────────────
+  # Bank Accounts
+  # ──────────────────────────────────────────────
+  /users/me/accounts:
+    get:
+      operationId: listBankAccounts
+      tags: [Bank Accounts]
+      summary: List bank accounts
+      description: |
+        List all bank accounts for the authenticated user.
+        Disabled accounts are only returned when the `all` parameter is set.
+      parameters:
+        - name: all
+          in: query
+          description: Include disabled and deleted accounts
+          schema:
+            type: string
+            enum: ['1']
+      responses:
+        '200':
+          description: List of bank accounts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accounts:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BankAccount'
+
+  /users/me/connections/{connectionId}/accounts:
+    get:
+      operationId: listBankAccountsByConnection
+      tags: [Bank Accounts]
+      summary: List bank accounts by connection
+      description: List bank accounts filtered by a specific connection.
+      parameters:
+        - $ref: '#/components/parameters/connectionId'
+        - name: all
+          in: query
+          description: Include disabled and deleted accounts
+          schema:
+            type: string
+            enum: ['1']
+      responses:
+        '200':
+          description: List of bank accounts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accounts:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BankAccount'
+
+  /users/me/accounts/{accountId}:
+    get:
+      operationId: getBankAccount
+      tags: [Bank Accounts]
+      summary: Get a bank account
+      description: Get a single bank account by ID.
+      parameters:
+        - $ref: '#/components/parameters/accountId'
+      responses:
+        '200':
+          description: Bank account details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BankAccount'
+    post:
+      operationId: updateBankAccount
+      tags: [Bank Accounts]
+      summary: Update a bank account
+      description: |
+        Update a single bank account by ID. Supports activation/deactivation
+        and overriding display-related properties. To enable a disabled account,
+        pass `{ "disabled": false }` with the `all` query parameter.
+      parameters:
+        - $ref: '#/components/parameters/accountId'
+        - name: all
+          in: query
+          description: Required when enabling a disabled account
+          schema:
+            type: string
+            enum: ['1']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BankAccountUpdateRequest'
+      responses:
+        '200':
+          description: Updated bank account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BankAccount'
+
+  # ──────────────────────────────────────────────
+  # Bank Transactions
+  # ──────────────────────────────────────────────
+  /users/me/transactions:
+    get:
+      operationId: listBankTransactions
+      tags: [Bank Transactions]
+      summary: List bank transactions
+      description: |
+        List bank transactions of the authenticated user. By default, only active
+        (not deleted) transactions are returned. Use the `all` parameter to get the
+        full list. Requires explicit pagination via the `limit` parameter.
+      parameters:
+        - name: limit
+          in: query
+          required: true
+          description: Maximum number of transactions to return (explicit pagination required)
+          schema:
+            type: integer
+            minimum: 1
+        - name: offset
+          in: query
+          description: Offset for pagination
+          schema:
+            type: integer
+            default: 0
+        - name: min_date
+          in: query
+          description: Minimum transaction date (ISO format YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+        - name: max_date
+          in: query
+          description: Maximum transaction date (ISO format YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+        - name: all
+          in: query
+          description: Include deleted transactions
+          schema:
+            type: string
+            enum: ['1']
+        - name: expand
+          in: query
+          description: |
+            Comma-separated list of related resources to expand in the response.
+            Supported values: `attachments`, `categories`.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of transactions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transactions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Transaction'
+        '409':
+          description: No bank account is activated
+
+  /users/me/accounts/{accountId}/transactions:
+    get:
+      operationId: listBankTransactionsByAccount
+      tags: [Bank Transactions]
+      summary: List bank transactions by account
+      description: List bank transactions filtered by a specific account.
+      parameters:
+        - $ref: '#/components/parameters/accountId'
+        - name: limit
+          in: query
+          required: true
+          description: Maximum number of transactions to return
+          schema:
+            type: integer
+            minimum: 1
+        - name: offset
+          in: query
+          description: Offset for pagination
+          schema:
+            type: integer
+            default: 0
+        - name: min_date
+          in: query
+          description: Minimum transaction date (ISO format YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+        - name: max_date
+          in: query
+          description: Maximum transaction date (ISO format YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+        - name: expand
+          in: query
+          description: |
+            Comma-separated list of related resources to expand.
+            Supported values: `attachments`, `categories`.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of transactions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transactions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Transaction'
+
+  /users/me/transactions/{transactionId}:
+    get:
+      operationId: getBankTransaction
+      tags: [Bank Transactions]
+      summary: Get a bank transaction
+      description: Get a single bank transaction by ID.
+      parameters:
+        - $ref: '#/components/parameters/transactionId'
+      responses:
+        '200':
+          description: Transaction details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+    post:
+      operationId: updateBankTransaction
+      tags: [Bank Transactions]
+      summary: Update a bank transaction
+      description: Update metadata of a single bank transaction by ID.
+      parameters:
+        - $ref: '#/components/parameters/transactionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransactionUpdateRequest'
+      responses:
+        '200':
+          description: Updated transaction
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+
+  # ──────────────────────────────────────────────
+  # Transactions Attachments
+  # ──────────────────────────────────────────────
+  /users/me/transactions/{transactionId}/attachments:
+    get:
+      operationId: getTransactionAttachments
+      tags: [Transactions Attachments]
+      summary: Get transaction attachments
+      description: |
+        Get attachments for a single bank transaction by ID.
+        This feature must be activated on your domain.
+      parameters:
+        - $ref: '#/components/parameters/transactionId'
+      responses:
+        '200':
+          description: List of attachments
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  attachments:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TransactionAttachment'
+
+  # ──────────────────────────────────────────────
+  # Bank Account Types
+  # ──────────────────────────────────────────────
+  /account_types:
+    get:
+      operationId: listAccountTypes
+      tags: [Bank Account Types]
+      summary: List bank account types
+      description: List all bank account types available in the API. No authentication required.
+      security: []
+      responses:
+        '200':
+          description: List of account types
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  account_types:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AccountType'
+
+  /account_types/{typeId}:
+    get:
+      operationId: getAccountType
+      tags: [Bank Account Types]
+      summary: Get a bank account type
+      description: Get a single bank account type by ID. No authentication required.
+      security: []
+      parameters:
+        - name: typeId
+          in: path
+          required: true
+          description: Account type ID
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Account type details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountType'
+
+  # ──────────────────────────────────────────────
+  # Balances
+  # ──────────────────────────────────────────────
+  /users/me/accounts/{accountId}/balances:
+    get:
+      operationId: getAccountBalances
+      tags: [Balances]
+      summary: Get balances of an account
+      description: |
+        Get balances (income, outcome and balance) of a single account for a given period.
+        The balance information provided by banks may not always reflect the real-time balance.
+        Day-by-day balances become available when date parameters are specified.
+      parameters:
+        - $ref: '#/components/parameters/accountId'
+        - name: min_date
+          in: query
+          description: Start date for the balance period (ISO format YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+        - name: max_date
+          in: query
+          description: End date for the balance period (ISO format YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: List of balances
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  balances:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Balance'
+
+  # ──────────────────────────────────────────────
+  # Currencies
+  # ──────────────────────────────────────────────
+  /currencies:
+    get:
+      operationId: listCurrencies
+      tags: [Currencies]
+      summary: List supported currencies
+      description: List all supported currencies. No authentication required.
+      security: []
+      responses:
+        '200':
+          description: List of currencies
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  currencies:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Currency'
+
+  # ──────────────────────────────────────────────
+  # Account Ownerships
+  # ──────────────────────────────────────────────
+  /users/me/account_ownerships:
+    get:
+      operationId: listAccountOwnerships
+      tags: [Account Ownerships]
+      summary: List account ownerships
+      description: |
+        List all account ownerships for the authenticated user.
+        This feature requires the Check product to be activated on your domain.
+      responses:
+        '200':
+          description: List of account ownerships
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  account_ownerships:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AccountOwnership'
+
+  # ──────────────────────────────────────────────
+  # Invoices
+  # ──────────────────────────────────────────────
+  /users/me/invoices:
+    get:
+      operationId: listInvoices
+      tags: [Invoices]
+      summary: List invoices
+      description: List invoices for the authenticated user.
+      parameters:
+        - name: limit
+          in: query
+          description: Maximum number of invoices to return
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          description: Offset for pagination
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List of invoices
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  invoices:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Invoice'
+
+  /users/me/connections/{connectionId}/invoices:
+    get:
+      operationId: listInvoicesByConnection
+      tags: [Invoices]
+      summary: List invoices by connection
+      description: List invoices filtered by a specific connection.
+      parameters:
+        - $ref: '#/components/parameters/connectionId'
+        - name: limit
+          in: query
+          description: Maximum number of invoices to return
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          description: Offset for pagination
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List of invoices
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  invoices:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Invoice'
+
+  /users/me/invoices/{invoiceId}:
+    get:
+      operationId: getInvoice
+      tags: [Invoices]
+      summary: Get an invoice
+      description: Get a single invoice by ID.
+      parameters:
+        - name: invoiceId
+          in: path
+          required: true
+          description: Invoice ID
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Invoice details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+
+  # ──────────────────────────────────────────────
+  # Credit Notes
+  # ──────────────────────────────────────────────
+  /users/me/credit_notes:
+    get:
+      operationId: listCreditNotes
+      tags: [Credit Notes]
+      summary: List credit notes
+      description: List credit notes for the authenticated user.
+      parameters:
+        - name: limit
+          in: query
+          description: Maximum number of credit notes to return
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          description: Offset for pagination
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List of credit notes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  credit_notes:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CreditNote'
+
+  /users/me/connections/{connectionId}/credit_notes:
+    get:
+      operationId: listCreditNotesByConnection
+      tags: [Credit Notes]
+      summary: List credit notes by connection
+      description: List credit notes filtered by a specific connection.
+      parameters:
+        - $ref: '#/components/parameters/connectionId'
+        - name: limit
+          in: query
+          description: Maximum number of credit notes to return
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          description: Offset for pagination
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List of credit notes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  credit_notes:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CreditNote'
+
+  /users/me/invoices/{invoiceId}/credit_notes:
+    get:
+      operationId: listCreditNotesByInvoice
+      tags: [Credit Notes]
+      summary: List credit notes by invoice
+      description: List credit notes associated with a specific invoice.
+      parameters:
+        - name: invoiceId
+          in: path
+          required: true
+          description: Invoice ID
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          description: Maximum number of credit notes to return
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          description: Offset for pagination
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List of credit notes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  credit_notes:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CreditNote'
+
+  /users/me/credit_notes/{creditNoteId}:
+    get:
+      operationId: getCreditNote
+      tags: [Credit Notes]
+      summary: Get a credit note
+      description: Get a single credit note by ID.
+      parameters:
+        - name: creditNoteId
+          in: path
+          required: true
+          description: Credit note ID
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Credit note details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreditNote'
+
+  # ──────────────────────────────────────────────
+  # Indicators
+  # ──────────────────────────────────────────────
+  /users/me/indicators:
+    get:
+      operationId: getUserIndicators
+      tags: [Indicators]
+      summary: Get user indicators
+      description: |
+        Get indicators metrics computed on end user's banking data.
+        Provides income, outcome, balance, and detailed breakdowns including
+        gambling, loans, and return debit indicators.
+      responses:
+        '200':
+          description: User indicators metrics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserIndicators'
+
+  # ──────────────────────────────────────────────
+  # Investments
+  # ──────────────────────────────────────────────
+  /users/me/investments:
+    get:
+      operationId: listInvestments
+      tags: [Investments]
+      summary: List investments
+      description: List investments related to the authenticated user.
+      responses:
+        '200':
+          description: List of investments
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  investments:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Investment'
+
+  /users/me/accounts/{accountId}/investments:
+    get:
+      operationId: listInvestmentsByAccount
+      tags: [Investments]
+      summary: List investments by account
+      description: List investments filtered by a specific account.
+      parameters:
+        - $ref: '#/components/parameters/accountId'
+      responses:
+        '200':
+          description: List of investments
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  investments:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Investment'
+
+  /users/me/connections/{connectionId}/investments:
+    get:
+      operationId: listInvestmentsByConnection
+      tags: [Investments]
+      summary: List investments by connection
+      description: List investments filtered by a specific connection.
+      parameters:
+        - $ref: '#/components/parameters/connectionId'
+      responses:
+        '200':
+          description: List of investments
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  investments:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Investment'
+
+  /investments/{investmentId}:
+    get:
+      operationId: getInvestment
+      tags: [Investments]
+      summary: Get an investment
+      description: Get a single investment by ID.
+      parameters:
+        - $ref: '#/components/parameters/investmentId'
+      responses:
+        '200':
+          description: Investment details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Investment'
+
+  /investments/{investmentId}/history:
+    get:
+      operationId: getInvestmentHistory
+      tags: [Investments]
+      summary: Get investment history
+      description: Get historical values of a single investment by ID.
+      parameters:
+        - $ref: '#/components/parameters/investmentId'
+      responses:
+        '200':
+          description: Investment history values
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  history:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/InvestmentHistoryValue'
+
+  # ──────────────────────────────────────────────
+  # Market Orders
+  # ──────────────────────────────────────────────
+  /users/me/marketorders:
+    get:
+      operationId: listMarketOrders
+      tags: [Market Orders]
+      summary: List market orders
+      description: List market orders related to the authenticated user.
+      responses:
+        '200':
+          description: List of market orders
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  marketorders:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MarketOrder'
+
+  /users/me/accounts/{accountId}/marketorders:
+    get:
+      operationId: listMarketOrdersByAccount
+      tags: [Market Orders]
+      summary: List market orders by account
+      description: List market orders filtered by a specific account.
+      parameters:
+        - $ref: '#/components/parameters/accountId'
+      responses:
+        '200':
+          description: List of market orders
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  marketorders:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MarketOrder'
+
+  /users/me/connections/{connectionId}/marketorders:
+    get:
+      operationId: listMarketOrdersByConnection
+      tags: [Market Orders]
+      summary: List market orders by connection
+      description: List market orders filtered by a specific connection.
+      parameters:
+        - $ref: '#/components/parameters/connectionId'
+      responses:
+        '200':
+          description: List of market orders
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  marketorders:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MarketOrder'
+
+  /marketorders/{marketOrderId}:
+    get:
+      operationId: getMarketOrder
+      tags: [Market Orders]
+      summary: Get a market order
+      description: Get a single market order by ID.
+      parameters:
+        - name: marketOrderId
+          in: path
+          required: true
+          description: Market order ID
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Market order details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketOrder'
+
+  # ──────────────────────────────────────────────
+  # Pockets
+  # ──────────────────────────────────────────────
+  /users/me/pockets:
+    get:
+      operationId: listPockets
+      tags: [Pockets]
+      summary: List pockets
+      description: List pockets (free share allocations) related to the authenticated user.
+      responses:
+        '200':
+          description: List of pockets
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pockets:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Pocket'
+
+  /users/me/investments/{investmentId}/pockets:
+    get:
+      operationId: listPocketsByInvestment
+      tags: [Pockets]
+      summary: List pockets by investment
+      description: List pockets filtered by a specific investment.
+      parameters:
+        - $ref: '#/components/parameters/investmentId'
+      responses:
+        '200':
+          description: List of pockets
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pockets:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Pocket'
+
+  /users/me/accounts/{accountId}/pockets:
+    get:
+      operationId: listPocketsByAccount
+      tags: [Pockets]
+      summary: List pockets by account
+      description: List pockets filtered by a specific account.
+      parameters:
+        - $ref: '#/components/parameters/accountId'
+      responses:
+        '200':
+          description: List of pockets
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pockets:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Pocket'
+
+  /users/me/connections/{connectionId}/pockets:
+    get:
+      operationId: listPocketsByConnection
+      tags: [Pockets]
+      summary: List pockets by connection
+      description: List pockets filtered by a specific connection.
+      parameters:
+        - $ref: '#/components/parameters/connectionId'
+      responses:
+        '200':
+          description: List of pockets
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pockets:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Pocket'
+
+  /pockets/{pocketId}:
+    get:
+      operationId: getPocket
+      tags: [Pockets]
+      summary: Get a pocket
+      description: Get a single pocket by ID.
+      parameters:
+        - name: pocketId
+          in: path
+          required: true
+          description: Pocket ID
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Pocket details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pocket'
+
+  # ──────────────────────────────────────────────
+  # Loan Amortizations
+  # ──────────────────────────────────────────────
+  /users/me/amortizations:
+    get:
+      operationId: listLoanAmortizations
+      tags: [Loan Amortizations]
+      summary: List loan amortizations
+      description: List loan amortizations related to the authenticated user.
+      responses:
+        '200':
+          description: List of loan amortizations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  amortizations:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LoanAmortization'
+
+  /users/me/accounts/{accountId}/amortizations:
+    get:
+      operationId: listLoanAmortizationsByAccount
+      tags: [Loan Amortizations]
+      summary: List loan amortizations by account
+      description: List loan amortizations filtered by a specific account.
+      parameters:
+        - $ref: '#/components/parameters/accountId'
+      responses:
+        '200':
+          description: List of loan amortizations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  amortizations:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LoanAmortization'
+
+  /users/me/connections/{connectionId}/amortizations:
+    get:
+      operationId: listLoanAmortizationsByConnection
+      tags: [Loan Amortizations]
+      summary: List loan amortizations by connection
+      description: List loan amortizations filtered by a specific connection.
+      parameters:
+        - $ref: '#/components/parameters/connectionId'
+      responses:
+        '200':
+          description: List of loan amortizations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  amortizations:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LoanAmortization'
+
+# ════════════════════════════════════════════════
+# Components
+# ════════════════════════════════════════════════
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: User access token obtained via /auth/init or /auth/renew
+
+  parameters:
+    userId:
+      name: userId
+      in: path
+      required: true
+      description: User ID
+      schema:
+        type: integer
+    connectorId:
+      name: connectorId
+      in: path
+      required: true
+      description: Connector ID
+      schema:
+        type: integer
+    connectionId:
+      name: connectionId
+      in: path
+      required: true
+      description: Connection ID
+      schema:
+        type: integer
+    accountId:
+      name: accountId
+      in: path
+      required: true
+      description: Bank account ID
+      schema:
+        type: integer
+    transactionId:
+      name: transactionId
+      in: path
+      required: true
+      description: Transaction ID
+      schema:
+        type: integer
+    investmentId:
+      name: investmentId
+      in: path
+      required: true
+      description: Investment ID
+      schema:
+        type: integer
+
+  schemas:
+    # ────────────────────────────────────────────
+    # Authentication & Users
+    # ────────────────────────────────────────────
+    User:
+      type: object
+      description: Powens user model
+      required: [id]
+      properties:
+        id:
+          type: integer
+          description: Unique user identifier
+        platform:
+          type: string
+          nullable: true
+          description: Platform identifier
+        signin:
+          type: string
+          format: date-time
+          nullable: true
+          description: Date and time of user sign-in
+        email:
+          type: string
+          format: email
+          nullable: true
+          description: User email address
+        external_id:
+          type: string
+          nullable: true
+          description: External user identifier from your system
+        meta:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: User metadata key-value pairs
+
+    UserToken:
+      type: object
+      description: User authentication token response
+      required: [access_token]
+      properties:
+        access_token:
+          type: string
+          description: Permanent user access token
+        expires_in:
+          type: integer
+          nullable: true
+          description: Token expiration time in seconds
+        token_type:
+          type: string
+          default: Bearer
+          description: Token type (always "Bearer")
+        user:
+          $ref: '#/components/schemas/User'
+          description: Associated user information
+
+    TempCode:
+      type: object
+      description: Temporary authentication code for webview
+      required: [code]
+      properties:
+        code:
+          type: string
+          description: Temporary authentication code
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Code expiration timestamp
+
+    # ────────────────────────────────────────────
+    # Connectors
+    # ────────────────────────────────────────────
+    Connector:
+      type: object
+      description: Bank or service provider connector
+      required: [id, name, uuid]
+      properties:
+        id:
+          type: integer
+          description: Unique connector identifier
+        name:
+          type: string
+          description: Display name of the connector
+        uuid:
+          type: string
+          format: uuid
+          description: Universally unique identifier
+        hidden:
+          type: boolean
+          default: false
+          description: Whether the connector is hidden from listings
+        charged:
+          type: boolean
+          default: true
+          description: Whether this connector incurs charges
+        code:
+          type: string
+          nullable: true
+          description: Short code for the connector
+        beta:
+          type: boolean
+          default: false
+          description: Whether the connector is in beta
+        color:
+          type: string
+          nullable: true
+          description: Hex color code for the connector brand
+        slug:
+          type: string
+          nullable: true
+          description: URL-friendly slug
+        capabilities:
+          type: array
+          nullable: true
+          items:
+            type: string
+          description: List of capabilities (e.g., 'bank', 'document')
+        categories:
+          type: array
+          nullable: true
+          items:
+            type: string
+          description: Connector category labels
+        fields:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/ConnectorField'
+          description: Authentication fields (available when expanded with ?expand=fields)
+        sources:
+          type: array
+          nullable: true
+          items:
+            type: object
+            additionalProperties: true
+          description: Connector sources (available when expanded with ?expand=sources)
+        sync_frequency:
+          type: integer
+          nullable: true
+          description: Synchronization frequency in hours
+        months_to_fetch:
+          type: integer
+          nullable: true
+          description: Number of months of history to fetch
+
+    ConnectorField:
+      type: object
+      description: Authentication or configuration field for a connector
+      required: [name, type]
+      properties:
+        name:
+          type: string
+          description: Field key used in authentication requests
+        label:
+          type: string
+          nullable: true
+          description: Human-readable display label
+        type:
+          type: string
+          description: Field input type
+          enum: [text, password, list]
+        required:
+          type: boolean
+          default: true
+          description: Whether the field is required for authentication
+        regex:
+          type: string
+          nullable: true
+          description: Validation regex pattern
+        values:
+          type: array
+          nullable: true
+          items:
+            type: object
+            additionalProperties: true
+          description: Allowed values for list-type fields
+
+    # ────────────────────────────────────────────
+    # Connections
+    # ────────────────────────────────────────────
+    Connection:
+      type: object
+      description: User bank connection to a financial institution
+      required: [id, id_user, id_connector]
+      properties:
+        id:
+          type: integer
+          description: Unique connection identifier
+        id_user:
+          type: integer
+          description: ID of the owning user
+        id_connector:
+          type: integer
+          description: ID of the associated connector
+        id_source:
+          type: integer
+          nullable: true
+          description: ID of the connector source
+        state:
+          type: string
+          nullable: true
+          description: Connection state
+          enum: [valid, SCARequired, passwordExpired, actionNeeded, bug, websiteUnavailable, wrongpass, additionalInformationNeeded, decoupled, webauthRequired]
+        active:
+          type: boolean
+          default: true
+          description: Whether the connection is active
+        last_update:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp of last successful synchronization
+        created:
+          type: string
+          format: date-time
+          nullable: true
+          description: Connection creation timestamp
+        next_try:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp of next scheduled synchronization attempt
+        error:
+          type: string
+          nullable: true
+          description: Error code if connection is in error state
+        error_message:
+          type: string
+          nullable: true
+          description: Human-readable error description
+        expire:
+          type: string
+          format: date-time
+          nullable: true
+          description: Connection expiration timestamp
+        fields:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: Authentication form fields
+        connector:
+          nullable: true
+          description: Expanded connector object (available with ?expand=connector)
+        accounts:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/BankAccount'
+          description: Expanded accounts list (available with ?expand=accounts)
+
+    # ────────────────────────────────────────────
+    # Bank Accounts
+    # ────────────────────────────────────────────
+    Currency:
+      type: object
+      description: Currency definition
+      required: [id]
+      properties:
+        id:
+          type: string
+          description: ISO 4217 currency code (e.g., 'EUR', 'USD')
+        symbol:
+          type: string
+          nullable: true
+          description: Currency symbol (e.g., '€', '$')
+        prefix:
+          type: boolean
+          default: false
+          description: Whether the symbol is placed before the amount
+        crypto:
+          type: boolean
+          default: false
+          description: Whether this is a cryptocurrency
+        precision:
+          type: integer
+          default: 2
+          description: Number of decimal places
+
+    BankAccount:
+      type: object
+      description: Bank account associated with a connection
+      required: [id, id_connection, original_name, name, balance, currency, type]
+      properties:
+        id:
+          type: integer
+          description: Unique account identifier
+        id_connection:
+          type: integer
+          description: ID of the parent connection
+        id_user:
+          type: integer
+          nullable: true
+          description: ID of the owning user
+        id_source:
+          type: integer
+          nullable: true
+          description: ID of the connector source
+        id_parent:
+          type: integer
+          nullable: true
+          description: ID of the parent account (for sub-accounts)
+        number:
+          type: string
+          nullable: true
+          description: Account number (may be masked)
+        original_name:
+          type: string
+          description: Original account name as provided by the institution
+        name:
+          type: string
+          description: Display name of the account (may be user-customized)
+        balance:
+          type: number
+          format: double
+          description: Current account balance
+        coming:
+          type: number
+          format: double
+          nullable: true
+          description: Sum of coming (pending) transactions
+        currency:
+          $ref: '#/components/schemas/Currency'
+          description: Account currency
+        display:
+          type: boolean
+          default: true
+          description: Whether the account should be displayed in UIs
+        type:
+          type: string
+          description: Account type name
+          enum: [checking, savings, deposit, loan, market, joint, card, lifeinsurance, pee, perco, article83, rsp, pea, capitalisation, perp, madelin, unknown]
+        iban:
+          type: string
+          nullable: true
+          description: International Bank Account Number
+        bic:
+          type: string
+          nullable: true
+          description: Bank Identifier Code (SWIFT)
+        last_update:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp of the last account synchronization
+        deleted:
+          type: string
+          format: date-time
+          nullable: true
+          description: Deletion timestamp (null if not deleted)
+        disabled:
+          type: string
+          format: date-time
+          nullable: true
+          description: Deactivation timestamp (null if enabled)
+        bookmarked:
+          type: integer
+          default: 0
+          description: Bookmark flag (0 or 1)
+        error:
+          type: string
+          nullable: true
+          description: Error message if the account has sync issues
+        usage:
+          type: string
+          nullable: true
+          description: Account usage type
+          enum: [PRIV, ORGA]
+
+    BankAccountUpdateRequest:
+      type: object
+      description: Fields that can be updated on a bank account
+      properties:
+        name:
+          type: string
+          description: New display name for the account
+        disabled:
+          type: boolean
+          description: Set to false to enable, true to disable. Disabling deletes child resources.
+        bookmarked:
+          type: integer
+          description: Bookmark flag (0 or 1)
+
+    # ────────────────────────────────────────────
+    # Bank Transactions
+    # ────────────────────────────────────────────
+    Transaction:
+      type: object
+      description: Bank transaction
+      required: [id, id_account, date, value, wording, type, state]
+      properties:
+        id:
+          type: integer
+          description: Unique transaction identifier
+        id_account:
+          type: integer
+          description: ID of the parent bank account
+        id_user:
+          type: integer
+          nullable: true
+          description: ID of the owning user
+        id_category:
+          type: integer
+          nullable: true
+          description: ID of the assigned category
+        webid:
+          type: string
+          nullable: true
+          description: Web identifier from the institution
+        application_date:
+          type: string
+          format: date
+          nullable: true
+          description: Application date (when the bank processes the transaction)
+        date:
+          type: string
+          format: date
+          description: Transaction date (ISO format YYYY-MM-DD)
+        rdate:
+          type: string
+          format: date
+          nullable: true
+          description: Real/original date of the transaction
+        value:
+          type: number
+          format: double
+          description: Transaction amount (negative for debits, positive for credits)
+        gross_value:
+          type: number
+          format: double
+          nullable: true
+          description: Gross value before any commission
+        original_value:
+          type: number
+          format: double
+          nullable: true
+          description: Original value in original currency
+        wording:
+          type: string
+          description: Transaction description/label
+        original_wording:
+          type: string
+          nullable: true
+          description: Original description from the institution
+        simplified_wording:
+          type: string
+          nullable: true
+          description: Simplified/cleaned description
+        type:
+          type: string
+          description: Transaction type
+          enum: [transfer, order, check, deposit, payback, withdrawal, loan_payment, bank, card, deferred_card, summary_card]
+        state:
+          type: string
+          description: Transaction processing state
+          enum: [new, parsed, categorized]
+        coming:
+          type: boolean
+          default: false
+          description: Whether this is a pending/future transaction
+        active:
+          type: boolean
+          default: true
+          description: Whether the transaction is active
+        comment:
+          type: string
+          nullable: true
+          description: User comment on the transaction
+        id_card:
+          type: integer
+          nullable: true
+          description: ID of the card used (if applicable)
+        card:
+          type: string
+          nullable: true
+          description: Card number or label (if applicable)
+        last_update:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp of last transaction update
+        deleted:
+          type: string
+          format: date-time
+          nullable: true
+          description: Deletion timestamp (null if not deleted)
+        commission:
+          type: number
+          format: double
+          nullable: true
+          description: Commission amount
+        commission_currency:
+          type: string
+          nullable: true
+          description: Currency of the commission
+        country:
+          type: string
+          nullable: true
+          description: Country code where the transaction occurred
+        counterparty:
+          type: string
+          nullable: true
+          description: Counterparty identifier or name
+        original_currency:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: Original currency information if transaction was in a foreign currency
+        natures:
+          type: array
+          nullable: true
+          items:
+            type: string
+          description: List of transaction nature tags
+
+    TransactionUpdateRequest:
+      type: object
+      description: Fields that can be updated on a bank transaction
+      properties:
+        comment:
+          type: string
+          description: User comment to attach to the transaction
+        id_category:
+          type: integer
+          description: Category ID to assign to the transaction
+        wording:
+          type: string
+          description: Custom wording for the transaction
+        application_date:
+          type: string
+          format: date
+          description: Custom application date
+
+    # ────────────────────────────────────────────
+    # Transaction Attachments
+    # ────────────────────────────────────────────
+    TransactionAttachment:
+      type: object
+      description: File attachment associated with a transaction
+      required: [id, id_transaction, file_url, timestamp]
+      properties:
+        id:
+          type: integer
+          description: Unique attachment identifier
+        id_transaction:
+          type: integer
+          description: ID of the parent transaction
+        file_url:
+          type: string
+          format: uri
+          description: URL to download the attachment file
+        file_name:
+          type: string
+          nullable: true
+          description: Original file name
+        file_size:
+          type: integer
+          nullable: true
+          description: File size in bytes
+        file_content_type:
+          type: string
+          nullable: true
+          description: MIME type of the file (e.g., 'application/pdf')
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp when the attachment was created
+
+    # ────────────────────────────────────────────
+    # Account Types
+    # ────────────────────────────────────────────
+    AccountType:
+      type: object
+      description: Bank account type definition
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          description: Unique account type identifier
+        name:
+          type: string
+          description: Account type name
+          enum: [checking, savings, deposit, loan, market, joint, card, lifeinsurance, pee, perco, article83, rsp, pea, capitalisation, perp, madelin, unknown]
+        color:
+          type: string
+          nullable: true
+          description: Hex color code for display
+        is_invest:
+          type: boolean
+          default: false
+          description: Whether accounts of this type hold investments
+
+    # ────────────────────────────────────────────
+    # Balances
+    # ────────────────────────────────────────────
+    Balance:
+      type: object
+      description: Account balance at a specific date
+      required: [id_account, date, balance]
+      properties:
+        id_account:
+          type: integer
+          description: ID of the bank account
+        date:
+          type: string
+          format: date
+          description: Balance date (ISO format YYYY-MM-DD)
+        balance:
+          type: number
+          format: double
+          description: Account balance at the given date
+        income:
+          type: number
+          format: double
+          nullable: true
+          description: Total income for the period
+        outcome:
+          type: number
+          format: double
+          nullable: true
+          description: Total outcome (spending) for the period
+
+    # ────────────────────────────────────────────
+    # Account Ownerships
+    # ────────────────────────────────────────────
+    AccountOwnership:
+      type: object
+      description: Account ownership information (requires Check feature)
+      required: [id, id_account]
+      properties:
+        id:
+          type: integer
+          description: Unique ownership record identifier
+        id_account:
+          type: integer
+          description: ID of the bank account
+        ownership:
+          type: number
+          format: double
+          description: Ownership percentage (0-100)
+        role:
+          type: string
+          nullable: true
+          description: Role of the owner
+          enum: [owner, co-owner, attorney, custodian, trustee]
+
+    # ────────────────────────────────────────────
+    # Invoices
+    # ────────────────────────────────────────────
+    Invoice:
+      type: object
+      description: Invoice document
+      required: [id]
+      properties:
+        id:
+          type: integer
+          description: Unique invoice identifier
+        id_connection:
+          type: integer
+          nullable: true
+          description: ID of the connection that provided this invoice
+        id_account:
+          type: integer
+          nullable: true
+          description: ID of the associated account
+        id_user:
+          type: integer
+          nullable: true
+          description: ID of the owning user
+        number:
+          type: string
+          nullable: true
+          description: Invoice number
+        label:
+          type: string
+          nullable: true
+          description: Invoice label/description
+        status:
+          type: string
+          nullable: true
+          description: Invoice status
+          enum: [paid, unpaid, pending, overdue, partially_paid]
+        date:
+          type: string
+          format: date
+          nullable: true
+          description: Invoice date
+        due_date:
+          type: string
+          format: date
+          nullable: true
+          description: Payment due date
+        total:
+          $ref: '#/components/schemas/InvoiceAmount'
+          nullable: true
+          description: Total amount including taxes
+        subtotal:
+          $ref: '#/components/schemas/InvoiceAmount'
+          nullable: true
+          description: Subtotal before taxes
+        total_tax:
+          $ref: '#/components/schemas/InvoiceAmount'
+          nullable: true
+          description: Total tax amount
+        currency:
+          type: string
+          nullable: true
+          description: Invoice currency (ISO 4217 code)
+        items:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/InvoiceItem'
+          description: Line items on the invoice
+        taxes:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/Taxes'
+          description: Tax details
+        discount:
+          $ref: '#/components/schemas/Discount'
+          nullable: true
+          description: Discount applied to the invoice
+        customer:
+          $ref: '#/components/schemas/Customer'
+          nullable: true
+          description: Customer information
+        invoicer:
+          $ref: '#/components/schemas/Invoicer'
+          nullable: true
+          description: Invoicer (seller) information
+        last_update:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp of last update
+        deleted:
+          type: string
+          format: date-time
+          nullable: true
+          description: Deletion timestamp (null if not deleted)
+
+    InvoiceAmount:
+      type: object
+      description: Monetary amount with currency
+      properties:
+        value:
+          type: number
+          format: double
+          description: Amount value
+        currency:
+          type: string
+          nullable: true
+          description: ISO 4217 currency code
+
+    InvoiceItem:
+      type: object
+      description: Line item on an invoice
+      properties:
+        description:
+          type: string
+          nullable: true
+          description: Item description
+        quantity:
+          type: number
+          format: double
+          nullable: true
+          description: Quantity of items
+        unit_price:
+          $ref: '#/components/schemas/InvoiceAmount'
+          nullable: true
+          description: Unit price
+        amount:
+          $ref: '#/components/schemas/InvoiceAmount'
+          nullable: true
+          description: Total amount for this item
+        taxes:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/Taxes'
+          description: Taxes applied to this item
+        discount:
+          $ref: '#/components/schemas/Discount'
+          nullable: true
+          description: Discount on this item
+
+    Taxes:
+      type: object
+      description: Tax information
+      properties:
+        type:
+          type: string
+          nullable: true
+          description: Tax type (e.g., 'VAT', 'GST')
+        amount:
+          $ref: '#/components/schemas/InvoiceAmount'
+          nullable: true
+          description: Tax amount
+        rate:
+          type: number
+          format: double
+          nullable: true
+          description: Tax rate as a percentage
+
+    Discount:
+      type: object
+      description: Discount information
+      properties:
+        type:
+          type: string
+          nullable: true
+          description: Discount type (e.g., 'percentage', 'fixed')
+        amount:
+          $ref: '#/components/schemas/InvoiceAmount'
+          nullable: true
+          description: Discount amount
+        rate:
+          type: number
+          format: double
+          nullable: true
+          description: Discount rate as a percentage
+
+    Customer:
+      type: object
+      description: Customer information on an invoice
+      properties:
+        name:
+          type: string
+          nullable: true
+          description: Customer name
+        type:
+          type: string
+          nullable: true
+          description: Customer type
+          enum: [individual, business]
+        email:
+          type: string
+          format: email
+          nullable: true
+          description: Customer email
+        phone:
+          type: string
+          nullable: true
+          description: Customer phone number
+        shipping_address:
+          $ref: '#/components/schemas/Address'
+          nullable: true
+          description: Shipping address
+        billing_address:
+          $ref: '#/components/schemas/Address'
+          nullable: true
+          description: Billing address
+
+    Invoicer:
+      type: object
+      description: Invoicer (seller) information
+      properties:
+        name:
+          type: string
+          nullable: true
+          description: Invoicer business name
+        email:
+          type: string
+          format: email
+          nullable: true
+          description: Invoicer email
+        phone:
+          type: string
+          nullable: true
+          description: Invoicer phone number
+        shipping_address:
+          $ref: '#/components/schemas/Address'
+          nullable: true
+          description: Invoicer shipping address
+
+    Address:
+      type: object
+      description: Physical address
+      properties:
+        street:
+          type: string
+          nullable: true
+          description: Street address
+        city:
+          type: string
+          nullable: true
+          description: City name
+        postal_code:
+          type: string
+          nullable: true
+          description: Postal/ZIP code
+        country:
+          type: string
+          nullable: true
+          description: Country code or name
+        state:
+          type: string
+          nullable: true
+          description: State or province
+
+    # ────────────────────────────────────────────
+    # Credit Notes
+    # ────────────────────────────────────────────
+    CreditNote:
+      type: object
+      description: Credit note document
+      required: [id]
+      properties:
+        id:
+          type: integer
+          description: Unique credit note identifier
+        id_connection:
+          type: integer
+          nullable: true
+          description: ID of the connection that provided this credit note
+        id_account:
+          type: integer
+          nullable: true
+          description: ID of the associated account
+        id_user:
+          type: integer
+          nullable: true
+          description: ID of the owning user
+        id_invoice:
+          type: integer
+          nullable: true
+          description: ID of the related invoice
+        number:
+          type: string
+          nullable: true
+          description: Credit note number
+        label:
+          type: string
+          nullable: true
+          description: Credit note label/description
+        status:
+          type: string
+          nullable: true
+          description: Credit note status
+          enum: [issued, applied, pending, voided]
+        type:
+          type: string
+          nullable: true
+          description: Credit note type
+          enum: [full, partial]
+        reason:
+          type: string
+          nullable: true
+          description: Reason for the credit note
+          enum: [duplicate, fraudulent, order_change, product_unsatisfactory, other]
+        date:
+          type: string
+          format: date
+          nullable: true
+          description: Credit note issuance date
+        total:
+          $ref: '#/components/schemas/CreditNoteAmount'
+          nullable: true
+          description: Total credit amount
+        currency:
+          type: string
+          nullable: true
+          description: Credit note currency (ISO 4217 code)
+        last_update:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp of last update
+        deleted:
+          type: string
+          format: date-time
+          nullable: true
+          description: Deletion timestamp (null if not deleted)
+
+    CreditNoteAmount:
+      type: object
+      description: Monetary amount for credit notes
+      properties:
+        value:
+          type: number
+          format: double
+          description: Amount value
+        currency:
+          type: string
+          nullable: true
+          description: ISO 4217 currency code
+
+    # ────────────────────────────────────────────
+    # Indicators
+    # ────────────────────────────────────────────
+    UserIndicators:
+      type: object
+      description: User banking indicators response
+      properties:
+        id_user:
+          type: integer
+          nullable: true
+          description: ID of the user
+        indicators:
+          $ref: '#/components/schemas/Indicators'
+          nullable: true
+          description: Aggregated indicator data
+
+    Indicators:
+      type: object
+      description: Aggregated banking indicators over a period
+      properties:
+        income:
+          $ref: '#/components/schemas/MonetaryAmount'
+          nullable: true
+          description: Total income
+        outcome:
+          $ref: '#/components/schemas/MonetaryAmount'
+          nullable: true
+          description: Total outcome (spending)
+        balance:
+          $ref: '#/components/schemas/MonetaryAmount'
+          nullable: true
+          description: Net balance
+        monthly:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/MonthlyIndicators'
+          description: Monthly breakdown of indicators
+        details:
+          $ref: '#/components/schemas/DetailsIndicators'
+          nullable: true
+          description: Detailed indicator breakdown
+
+    MonthlyIndicators:
+      type: object
+      description: Indicators for a specific month
+      properties:
+        month:
+          type: string
+          nullable: true
+          description: Month identifier (e.g., '2024-01')
+        income:
+          $ref: '#/components/schemas/MonetaryAmount'
+          nullable: true
+          description: Monthly income
+        outcome:
+          $ref: '#/components/schemas/MonetaryAmount'
+          nullable: true
+          description: Monthly outcome
+        balance:
+          $ref: '#/components/schemas/MonetaryAmount'
+          nullable: true
+          description: Monthly balance
+        details:
+          $ref: '#/components/schemas/DetailsIndicators'
+          nullable: true
+          description: Detailed monthly breakdown
+
+    DetailsIndicators:
+      type: object
+      description: Detailed indicator breakdown
+      properties:
+        income:
+          $ref: '#/components/schemas/MonetaryAmount'
+          nullable: true
+          description: Detailed income amount
+        outcome:
+          $ref: '#/components/schemas/MonetaryAmount'
+          nullable: true
+          description: Detailed outcome amount
+        balance:
+          $ref: '#/components/schemas/MonetaryAmount'
+          nullable: true
+          description: Detailed balance amount
+        savings:
+          $ref: '#/components/schemas/MonetaryAmount'
+          nullable: true
+          description: Savings amount
+        gambling:
+          $ref: '#/components/schemas/GamblingIndicators'
+          nullable: true
+          description: Gambling-related indicators
+        loans:
+          $ref: '#/components/schemas/LoansIndicators'
+          nullable: true
+          description: Loan-related indicators
+        return_debit:
+          $ref: '#/components/schemas/ReturnDebitIndicators'
+          nullable: true
+          description: Return debit indicators
+
+    GamblingIndicators:
+      type: object
+      description: Gambling-related banking indicators
+      properties:
+        total:
+          $ref: '#/components/schemas/MonetaryAmount'
+          nullable: true
+          description: Total gambling amount
+        count:
+          type: integer
+          nullable: true
+          description: Number of gambling transactions
+
+    LoansIndicators:
+      type: object
+      description: Loan-related banking indicators
+      properties:
+        total:
+          $ref: '#/components/schemas/MonetaryAmount'
+          nullable: true
+          description: Total loan amount
+        count:
+          type: integer
+          nullable: true
+          description: Number of loan transactions
+
+    ReturnDebitIndicators:
+      type: object
+      description: Return debit banking indicators
+      properties:
+        total:
+          $ref: '#/components/schemas/MonetaryAmount'
+          nullable: true
+          description: Total returned debit amount
+        count:
+          type: integer
+          nullable: true
+          description: Number of returned debits
+
+    MonetaryAmount:
+      type: object
+      description: Monetary amount with currency
+      properties:
+        value:
+          type: number
+          format: double
+          nullable: true
+          description: Amount value
+        currency:
+          type: string
+          nullable: true
+          description: ISO 4217 currency code
+
+    # ────────────────────────────────────────────
+    # Investments
+    # ────────────────────────────────────────────
+    Investment:
+      type: object
+      description: Investment position in a portfolio
+      required: [id, id_account, label, quantity, valuation]
+      properties:
+        id:
+          type: integer
+          description: Unique investment identifier
+        id_account:
+          type: integer
+          description: ID of the holding account
+        id_security:
+          type: integer
+          nullable: true
+          description: ID of the associated security
+        label:
+          type: string
+          description: Investment label/name
+        code:
+          type: string
+          nullable: true
+          description: Security code (e.g., ISIN, ticker)
+        code_type:
+          type: string
+          nullable: true
+          description: Type of the security code (e.g., 'ISIN', 'ticker')
+        quantity:
+          type: number
+          format: double
+          description: Number of units held
+        unitprice:
+          type: number
+          format: double
+          nullable: true
+          description: Average purchase price per unit
+        unitvalue:
+          type: number
+          format: double
+          nullable: true
+          description: Current market value per unit
+        valuation:
+          type: number
+          format: double
+          description: Total current valuation (quantity × unitvalue)
+        diff:
+          type: number
+          format: double
+          nullable: true
+          description: Absolute gain/loss
+        diff_percent:
+          type: number
+          format: double
+          nullable: true
+          description: Percentage gain/loss
+        portfolio_share:
+          type: number
+          format: double
+          nullable: true
+          description: Share of total portfolio as a percentage
+        description:
+          type: string
+          nullable: true
+          description: Investment description
+        last_update:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp of last update
+        vdate:
+          type: string
+          format: date
+          nullable: true
+          description: Vesting date (ISO format)
+        pru:
+          type: number
+          format: double
+          nullable: true
+          description: Average purchase price (Prix de Revient Unitaire)
+
+    InvestmentHistoryValue:
+      type: object
+      description: Historical value of an investment at a specific date
+      required: [id_investment, date, unitvalue, valuation]
+      properties:
+        id_investment:
+          type: integer
+          description: ID of the investment
+        date:
+          type: string
+          format: date
+          description: Date of the historical value
+        unitvalue:
+          type: number
+          format: double
+          description: Unit value at the given date
+        valuation:
+          type: number
+          format: double
+          description: Total valuation at the given date
+
+    # ────────────────────────────────────────────
+    # Market Orders
+    # ────────────────────────────────────────────
+    MarketOrder:
+      type: object
+      description: Market order for buying or selling securities
+      required: [id, id_account, label, date, direction, quantity, unitprice, amount, state]
+      properties:
+        id:
+          type: integer
+          description: Unique market order identifier
+        id_account:
+          type: integer
+          description: ID of the account
+        id_security:
+          type: integer
+          nullable: true
+          description: ID of the associated security
+        label:
+          type: string
+          description: Order label/description
+        code:
+          type: string
+          nullable: true
+          description: Security code
+        date:
+          type: string
+          format: date
+          description: Order date
+        direction:
+          type: string
+          description: Order direction
+          enum: [buy, sell]
+        quantity:
+          type: number
+          format: double
+          description: Number of units in the order
+        unitprice:
+          type: number
+          format: double
+          description: Price per unit
+        amount:
+          type: number
+          format: double
+          description: Total order amount
+        state:
+          type: string
+          description: Current order state
+          enum: [executed, pending, cancelled]
+        validity_date:
+          type: string
+          format: date
+          nullable: true
+          description: Order validity/expiration date
+        last_update:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp of last update
+
+    # ────────────────────────────────────────────
+    # Pockets
+    # ────────────────────────────────────────────
+    Pocket:
+      type: object
+      description: Pocket representing free share allocations
+      required: [id, id_investment, label, quantity, valuation]
+      properties:
+        id:
+          type: integer
+          description: Unique pocket identifier
+        id_investment:
+          type: integer
+          description: ID of the parent investment
+        id_account:
+          type: integer
+          nullable: true
+          description: ID of the associated account
+        label:
+          type: string
+          description: Pocket label/description
+        quantity:
+          type: number
+          format: double
+          description: Number of shares in the pocket
+        valuation:
+          type: number
+          format: double
+          description: Current valuation of the pocket
+        availability_date:
+          type: string
+          format: date
+          nullable: true
+          description: Date when shares become available
+        condition:
+          type: string
+          nullable: true
+          description: Condition for availability
+          enum: [available, locked, in_progress]
+        description:
+          type: string
+          nullable: true
+          description: Pocket description
+        last_update:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp of last update
+
+    # ────────────────────────────────────────────
+    # Loan Amortizations
+    # ────────────────────────────────────────────
+    LoanAmortization:
+      type: object
+      description: Loan amortization schedule entry
+      required: [id, id_account, date, debit]
+      properties:
+        id:
+          type: integer
+          description: Unique amortization entry identifier
+        id_account:
+          type: integer
+          description: ID of the loan account
+        date:
+          type: string
+          format: date
+          description: Amortization date
+        debit:
+          type: number
+          format: double
+          description: Total debit amount for this period
+        capital:
+          type: number
+          format: double
+          nullable: true
+          description: Capital repayment portion
+        interest:
+          type: number
+          format: double
+          nullable: true
+          description: Interest payment portion
+        insurance:
+          type: number
+          format: double
+          nullable: true
+          description: Insurance payment portion
+        principal_remaining:
+          type: number
+          format: double
+          nullable: true
+          description: Remaining principal balance after this payment
+
+    # ────────────────────────────────────────────
+    # Error responses
+    # ────────────────────────────────────────────
+    Error:
+      type: object
+      description: API error response
+      properties:
+        code:
+          type: string
+          description: Error code
+        message:
+          type: string
+          description: Human-readable error message
+        description:
+          type: string
+          nullable: true
+          description: Detailed error description

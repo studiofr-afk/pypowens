@@ -1,0 +1,27 @@
+meta {
+  name: Delete User
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{baseUrl}}/users/{{userId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{usersToken}}
+}
+
+docs {
+  Permanently delete a user and all associated data.
+  
+  ⚠️ This action is irreversible.
+  
+  Requires a special "users" token.
+}

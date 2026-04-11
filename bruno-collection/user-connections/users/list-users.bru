@@ -1,0 +1,35 @@
+meta {
+  name: List All Users
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/users
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{usersToken}}
+}
+
+vars:post-response {
+  userId: res.body.users[0].id
+}
+
+docs {
+  List all users of your domain.
+  
+  Requires a special "users" token available from the Powens console settings.
+  This is different from regular user auth tokens.
+  
+  Response includes array of user objects with:
+  - id: User ID
+  - signin: Last login timestamp
+  - platform: Platform used
+}

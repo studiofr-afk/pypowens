@@ -1,0 +1,32 @@
+meta {
+  name: List Pockets
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/users/me/pockets
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+docs {
+  List all pockets (free shares allocations) for the authenticated user.
+  
+  Response includes array of pockets with:
+  - id: Pocket ID
+  - id_investment: Parent investment ID
+  - label: Pocket label
+  - quantity: Number of shares
+  - valuation: Total value
+  - availability_date: When shares become available
+  - condition: Vesting condition
+}

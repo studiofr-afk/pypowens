@@ -1,0 +1,50 @@
+meta {
+  name: List Transactions
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/users/me/transactions
+  body: none
+  auth: bearer
+}
+
+params:query {
+  limit: 50
+  ~offset: 0
+  ~min_date: 2024-01-01
+  ~max_date: 2024-12-31
+  ~expand: attachments
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+vars:post-response {
+  transactionId: res.body.transactions[0].id
+}
+
+docs {
+  List transactions for the authenticated user.
+  
+  Query parameters:
+  - limit: Max number of transactions (default 100)
+  - offset: Pagination offset
+  - min_date: Start date filter (YYYY-MM-DD)
+  - max_date: End date filter (YYYY-MM-DD)
+  - expand: Include related data (e.g., "attachments", "categories")
+  
+  Response includes array of transactions with:
+  - id: Transaction ID
+  - id_account: Account ID
+  - date: Transaction date
+  - value: Transaction amount
+  - wording: Description
+  - type: Transaction type (card, transfer, check, etc.)
+}

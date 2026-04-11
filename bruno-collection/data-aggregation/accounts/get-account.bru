@@ -1,0 +1,25 @@
+meta {
+  name: Get Account by ID
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/accounts/{{accountId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+docs {
+  Get details of a specific bank account.
+  
+  Response includes full account details.
+}

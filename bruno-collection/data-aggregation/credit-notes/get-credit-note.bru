@@ -1,0 +1,25 @@
+meta {
+  name: Get Credit Note by ID
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/users/me/credit_notes/{{creditNoteId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+docs {
+  Get details of a specific credit note.
+  
+  Response includes full credit note details.
+}

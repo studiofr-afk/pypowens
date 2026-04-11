@@ -1,0 +1,43 @@
+meta {
+  name: List All Accounts
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/users/me/accounts
+  body: none
+  auth: bearer
+}
+
+params:query {
+  ~expand: transactions
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+vars:post-response {
+  accountId: res.body.accounts[0].id
+}
+
+docs {
+  List all bank accounts for the authenticated user.
+  
+  Query parameters:
+  - expand: Include related data (e.g., "transactions")
+  
+  Response includes array of accounts with:
+  - id: Account ID
+  - id_connection: Parent connection
+  - name: Account name
+  - number: Account number (masked)
+  - balance: Current balance
+  - currency: Currency object
+  - type: Account type (checking, savings, card, loan, etc.)
+}

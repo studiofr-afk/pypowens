@@ -1,0 +1,34 @@
+meta {
+  name: Update Connection
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/users/me/connections/{{connectionId}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+body:json {
+  {
+    "password": "new_password"
+  }
+}
+
+docs {
+  Update connection credentials.
+  
+  Used to re-authenticate or update login fields for a connection.
+  
+  Response includes updated connection details.
+}

@@ -1,0 +1,40 @@
+meta {
+  name: List Transactions by Account
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/users/me/accounts/{{accountId}}/transactions
+  body: none
+  auth: bearer
+}
+
+params:query {
+  limit: 50
+  ~offset: 0
+  ~min_date: 2024-01-01
+  ~max_date: 2024-12-31
+  ~expand: categories
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+docs {
+  List transactions for a specific account.
+  
+  Query parameters:
+  - limit: Max number of transactions
+  - offset: Pagination offset
+  - min_date: Start date filter (YYYY-MM-DD)
+  - max_date: End date filter (YYYY-MM-DD)
+  - expand: Include related data
+  
+  Response includes array of transactions for the account.
+}

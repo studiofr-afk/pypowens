@@ -1,0 +1,25 @@
+meta {
+  name: Get Investment by ID
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/investments/{{investmentId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+docs {
+  Get details of a specific investment.
+  
+  Response includes full investment details with all fields.
+}

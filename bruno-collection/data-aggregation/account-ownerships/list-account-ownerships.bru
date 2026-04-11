@@ -1,0 +1,31 @@
+meta {
+  name: List Account Ownerships
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/users/me/account_ownerships
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+docs {
+  List account ownerships for the authenticated user.
+  
+  ⚠️ Requires the Check feature enabled on your account.
+  
+  Response includes array of account ownerships with:
+  - id: Ownership ID
+  - id_account: Account ID
+  - ownership: Ownership percentage
+  - role: Role in ownership
+}

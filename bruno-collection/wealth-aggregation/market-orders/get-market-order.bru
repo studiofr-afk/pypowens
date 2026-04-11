@@ -1,0 +1,25 @@
+meta {
+  name: Get Market Order by ID
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/marketorders/{{marketOrderId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+docs {
+  Get details of a specific market order.
+  
+  Response includes full market order details.
+}

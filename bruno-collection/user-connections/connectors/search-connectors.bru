@@ -1,0 +1,30 @@
+meta {
+  name: Search Connectors
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/connectors
+  body: none
+  auth: none
+}
+
+params:query {
+  search: Crédit
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  Search for connectors by name.
+  
+  No authentication required.
+  
+  Query parameters:
+  - search: Search query string
+  
+  Response includes matching connectors.
+}

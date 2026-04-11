@@ -1,0 +1,41 @@
+meta {
+  name: List Invoices
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/users/me/invoices
+  body: none
+  auth: bearer
+}
+
+params:query {
+  ~limit: 50
+  ~offset: 0
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+docs {
+  List invoices for the authenticated user.
+  
+  Query parameters:
+  - limit: Max number of invoices
+  - offset: Pagination offset
+  
+  Response includes array of invoices with:
+  - id: Invoice ID
+  - number: Invoice number
+  - label: Invoice label
+  - status: Invoice status
+  - date: Invoice date
+  - total: Total amount with currency
+  - customer: Customer information
+}

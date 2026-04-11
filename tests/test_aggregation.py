@@ -117,26 +117,6 @@ async def test_list_currencies(client):
 
 
 @pytest.mark.asyncio
-async def test_list_categories(client):
-    """Test listing transaction categories."""
-    with aioresponses() as m:
-        m.get(
-            "https://test-domain.biapi.pro/2.0/users/me/categories",
-            payload={
-                "categories": [
-                    {"id": 1, "name": "Groceries", "color": "FF0000"},
-                    {"id": 2, "name": "Transport", "color": "00FF00"},
-                ],
-            },
-        )
-
-        categories = await client.categories.list("test-token")
-
-        assert len(categories) == 2
-        assert categories[0].name == "Groceries"
-
-
-@pytest.mark.asyncio
 async def test_list_attachments(client):
     """Test listing transaction attachments."""
     with aioresponses() as m:

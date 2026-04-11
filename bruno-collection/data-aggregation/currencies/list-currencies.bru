@@ -1,0 +1,28 @@
+meta {
+  name: List Currencies
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/currencies
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  List all supported currencies.
+  
+  No authentication required.
+  
+  Response includes array of currencies with:
+  - id: Currency code (EUR, USD, etc.)
+  - symbol: Display symbol (€, $, etc.)
+  - prefix: Whether symbol is a prefix
+  - crypto: Whether it's a cryptocurrency
+  - precision: Decimal precision
+}

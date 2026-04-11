@@ -1,0 +1,38 @@
+meta {
+  name: Get Investment History
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/investments/{{investmentId}}/history
+  body: none
+  auth: bearer
+}
+
+params:query {
+  ~min_date: 2024-01-01
+  ~max_date: 2024-12-31
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+docs {
+  Get value history for a specific investment.
+  
+  Query parameters:
+  - min_date: Start date (YYYY-MM-DD)
+  - max_date: End date (YYYY-MM-DD)
+  
+  Response includes array of history entries with:
+  - id_investment: Investment ID
+  - date: History date
+  - unitvalue: Value per unit
+  - valuation: Total valuation
+}

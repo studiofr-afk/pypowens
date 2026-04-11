@@ -1,0 +1,25 @@
+meta {
+  name: Get Pocket by ID
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/pockets/{{pocketId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+docs {
+  Get details of a specific pocket.
+  
+  Response includes full pocket details.
+}

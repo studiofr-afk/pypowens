@@ -1,0 +1,37 @@
+meta {
+  name: List Connectors
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/connectors
+  body: none
+  auth: none
+}
+
+params:query {
+  ~expand: fields
+  ~capability: bank
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  List all available connectors (banks/providers).
+  
+  No authentication required.
+  
+  Query parameters:
+  - expand: Include related data (e.g., "fields", "sources")
+  - capability: Filter by capability (e.g., "bank", "document")
+  
+  Response includes array of connectors with:
+  - id: Connector ID
+  - name: Bank/provider name
+  - uuid: Unique identifier
+  - capabilities: Supported features
+  - categories: Connector categories
+}

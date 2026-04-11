@@ -1,0 +1,33 @@
+meta {
+  name: List Loan Amortizations
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/users/me/amortizations
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+docs {
+  List loan amortization schedules for the authenticated user.
+  
+  Response includes array of amortization entries with:
+  - id: Amortization ID
+  - id_account: Loan account ID
+  - date: Payment date
+  - debit: Total payment amount
+  - capital: Principal portion
+  - interest: Interest portion
+  - insurance: Insurance portion
+  - principal_remaining: Remaining principal
+}

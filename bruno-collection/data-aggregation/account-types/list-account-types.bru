@@ -1,0 +1,27 @@
+meta {
+  name: List Account Types
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/account_types
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  List all bank account types.
+  
+  No authentication required.
+  
+  Response includes array of account types with:
+  - id: Account type ID
+  - name: Type name (checking, savings, card, loan, etc.)
+  - color: Display color
+  - is_invest: Whether it's an investment type
+}

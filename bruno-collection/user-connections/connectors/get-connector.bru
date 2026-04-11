@@ -1,0 +1,30 @@
+meta {
+  name: Get Connector by ID
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/connectors/{{connectorId}}
+  body: none
+  auth: none
+}
+
+params:query {
+  ~expand: fields,sources
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  Get details of a specific connector.
+  
+  No authentication required.
+  
+  Query parameters:
+  - expand: Include fields and/or sources
+  
+  Response includes full connector details.
+}

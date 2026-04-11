@@ -1,0 +1,21 @@
+meta {
+  name: Get Account Type by ID
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/account_types/{{accountTypeId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  Get a single account type by ID.
+  
+  No authentication required.
+}
