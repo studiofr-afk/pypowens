@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 import aiohttp
 
+from pypowens._tracing import record_exception, record_response, trace_request
 from pypowens.exceptions import (
     AuthenticationError,
     NotFoundError,
@@ -70,25 +71,28 @@ class BaseEndpoint:
 
         # Rate limiting
         async with self.client._semaphore:
-            try:
-                async with self.client.session.request(
-                    method,
-                    url,
-                    params=params,
-                    json=json,
-                    data=data,
-                    headers=req_headers,
-                ) as response:
-                    response_data = await response.json()
+            with trace_request(method, url) as span:
+                try:
+                    async with self.client.session.request(
+                        method,
+                        url,
+                        params=params,
+                        json=json,
+                        data=data,
+                        headers=req_headers,
+                    ) as response:
+                        response_data = await response.json()
+                        record_response(span, response.status)
 
-                    # Handle errors
-                    if response.status >= 400:
-                        await self._handle_error(response.status, response_data)
+                        # Handle errors
+                        if response.status >= 400:
+                            await self._handle_error(response.status, response_data)
 
-                    return response_data
+                        return response_data
 
-            except aiohttp.ClientError as e:
-                raise PowensAPIError(f"Request failed: {str(e)}") from e
+                except aiohttp.ClientError as e:
+                    record_exception(span, e)
+                    raise PowensAPIError(f"Request failed: {str(e)}") from e
 
     async def _handle_error(self, status_code: int, response: dict[str, Any]) -> None:
         """Handle HTTP error responses.
