@@ -1050,7 +1050,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/Investment'
 
-  /investments/{investmentId}:
+  /users/me/investments/{investmentId}:
     get:
       operationId: getInvestment
       tags: [Investments]
@@ -1066,7 +1066,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Investment'
 
-  /investments/{investmentId}/history:
+  /users/me/investments/{investmentId}/history:
     get:
       operationId: getInvestmentHistory
       tags: [Investments]

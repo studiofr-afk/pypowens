@@ -73,7 +73,7 @@ class InvestmentsEndpoint(BaseEndpoint):
         """
         response = await self._request(
             "GET",
-            f"/investments/{investment_id}",
+            f"/users/me/investments/{investment_id}",
             auth_token=auth_token,
         )
 
@@ -113,7 +113,7 @@ class InvestmentsEndpoint(BaseEndpoint):
 
         response = await self._request(
             "GET",
-            f"/investments/{investment_id}/history",
+            f"/users/me/investments/{investment_id}/history",
             params=params,
             auth_token=auth_token,
         )
